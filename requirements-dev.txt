@@ -1,5 +1,6 @@
 # Test tooling, installed only in the Dockerfile "dev" stage.
 iniconfig==2.3.1
+lxml==6.0.4
 packaging==26.4
 pluggy==1.7.0
 Pygments==2.21.0
