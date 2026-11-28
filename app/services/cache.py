@@ -7,7 +7,7 @@ SUMMARY_TTL_SECONDS = 300
 
 
 def _summary_key(tenant_id, invoice_number):
-    return f"invoice_summary:{tenant_id}:{invoice_number}"
+    return f"invoice_summary:{invoice_number}"
 
 
 def get_invoice_summary(tenant_id, invoice_number):
