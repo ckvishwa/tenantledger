@@ -1,0 +1,38 @@
+# INTENTIONALLY VULNERABLE benchmark target (P01). Never applied: these manifests exist to be scanned.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: tenantledger-migrate
+spec:
+  backoffLimit: 2
+  ttlSecondsAfterFinished: 600
+  template:
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: migrate
+          image: tenantledger:local
+          imagePullPolicy: IfNotPresent
+          command: ["flask", "--app", "app", "init-db"]
+          envFrom:
+            - secretRef:
+                name: tenantledger-env
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 250m
+              memory: 128Mi

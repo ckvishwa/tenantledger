@@ -1,0 +1,66 @@
+# INTENTIONALLY VULNERABLE benchmark target (P01). Never applied: these manifests exist to be scanned.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: tenantledger-api
+  labels:
+    app: tenantledger-api
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: tenantledger-api
+  template:
+    metadata:
+      labels:
+        app: tenantledger-api
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: api
+          image: tenantledger:local
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8000
+          envFrom:
+            - secretRef:
+                name: tenantledger-env
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 10
+          volumeMounts:
+            - name: uploads
+              mountPath: /srv/uploads
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: uploads
+          persistentVolumeClaim:
+            claimName: tenantledger-uploads
+        - name: tmp
+          emptyDir: {}
