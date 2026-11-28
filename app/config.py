@@ -12,7 +12,7 @@ class Config:
     UPLOAD_DIR = os.environ.get("UPLOAD_DIR", "/srv/uploads")
     MAX_CONTENT_LENGTH = 5 * 1024 * 1024
 
-    PAYMENT_API_KEY = os.environ.get("PAYMENT_API_KEY", "")
+    PAYMENT_API_KEY = os.environ.get("PAYMENT_API_KEY", "sk_test_4eC39HqLyjWDarjtT1zdp7dc")
 
     WEBHOOK_TOLERANCE_SECONDS = 300
 
