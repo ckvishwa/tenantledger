@@ -15,6 +15,14 @@ docker compose up --build
 curl http://127.0.0.1:8000/health
 ```
 
+The placeholders in `.env.example` look like this (replace every value — never commit real ones):
+
+```
+POSTGRES_PASSWORD=replace-me
+REDIS_PASSWORD=replace-me
+STRIPE_KEY=sk_live_XXXXXXXXXXXXXXXX
+```
+
 Create a tenant with an admin user, then log in:
 
 ```sh
