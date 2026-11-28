@@ -6,7 +6,7 @@ from .common import json_body, str_field
 
 bp = Blueprint("users", __name__, url_prefix="/users")
 
-SELF_EDITABLE = {"display_name", "email", "role"}
+SELF_EDITABLE = {"display_name"}
 
 
 @bp.get("/me")
