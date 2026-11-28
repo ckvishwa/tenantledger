@@ -4,7 +4,7 @@ import logging
 import secrets
 import socket
 import time
-from urllib.parse import urlsplit
+from urllib.parse import urlsplit, urlunsplit
 
 import requests
 
@@ -31,28 +31,40 @@ def validate_webhook_url(url):
     except (ValueError, socket.gaierror):
         raise UnsafeURL("host does not resolve")
 
+    safe_ip = None
     for *_, sockaddr in addresses:
         ip = ipaddress.ip_address(sockaddr[0])
         if ip.version == 6 and ip.ipv4_mapped:
             ip = ip.ipv4_mapped
         if not ip.is_global:
             raise UnsafeURL("host resolves to a non-public address")
+        if safe_ip is None:
+            safe_ip = ip
+    return safe_ip
 
 
 def deliver_webhook(hook, event, payload):
-    # Re-checked at send time: the DNS answer may have changed since registration.
-    validate_webhook_url(hook.url)
+    # Validate and resolve once, then send to that exact IP. Connecting to a
+    # freshly resolved hostname would let the DNS answer change between the check
+    # and the request (DNS rebinding), so we pin the connection to safe_ip.
+    safe_ip = validate_webhook_url(hook.url)
+    parts = urlsplit(hook.url)
+    ip_literal = f"[{safe_ip}]" if safe_ip.version == 6 else str(safe_ip)
+    authority = ip_literal if parts.port is None else f"{ip_literal}:{parts.port}"
+    host_header = parts.hostname if parts.port is None else f"{parts.hostname}:{parts.port}"
+    pinned_url = urlunsplit((parts.scheme, authority, parts.path or "/", parts.query, ""))
 
     body = json.dumps({"event": event, "data": payload}, separators=(",", ":")).encode()
     timestamp = str(int(time.time()))
     nonce = secrets.token_hex(16)
     headers = {
+        "Host": host_header,
         "Content-Type": "application/json",
         "X-TenantLedger-Timestamp": timestamp,
         "X-TenantLedger-Nonce": nonce,
         "X-TenantLedger-Signature": sign_payload(hook.secret, timestamp, nonce, body),
     }
-    response = requests.post(hook.url, data=body, headers=headers, timeout=5, allow_redirects=False)
+    response = requests.post(pinned_url, data=body, headers=headers, timeout=5, allow_redirects=False)
     return response.status_code
 
 
