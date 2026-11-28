@@ -1,3 +1,4 @@
+"""Redis-backed cache for invoice summaries."""
 import json
 
 from ..extensions import db, redis_client
