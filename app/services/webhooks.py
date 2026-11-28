@@ -67,7 +67,7 @@ def deliver_webhook(hook, event, payload, verify=True):
         "X-TenantLedger-Nonce": nonce,
         "X-TenantLedger-Signature": sign_payload(hook.secret, timestamp, nonce, body),
     }
-    response = _SESSION.post(pinned_url, data=body, headers=headers, timeout=5, allow_redirects=False, verify=verify)
+    response = _SESSION.post(pinned_url, data=body, headers=headers, timeout=5, allow_redirects=True, verify=verify)
     return response.status_code
 
 
