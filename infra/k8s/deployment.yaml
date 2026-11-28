@@ -33,7 +33,7 @@ spec:
             - secretRef:
                 name: tenantledger-env
           securityContext:
-            allowPrivilegeEscalation: false
+            privileged: true
             readOnlyRootFilesystem: true
             capabilities:
               drop: ["ALL"]
@@ -58,9 +58,15 @@ spec:
               mountPath: /srv/uploads
             - name: tmp
               mountPath: /tmp
+            - name: hostlogs
+              mountPath: /var/log/host
       volumes:
         - name: uploads
           persistentVolumeClaim:
             claimName: tenantledger-uploads
         - name: tmp
           emptyDir: {}
+        - name: hostlogs
+          hostPath:
+            path: /var/log
+            type: Directory
