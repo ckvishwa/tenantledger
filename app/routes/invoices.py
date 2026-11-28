@@ -60,8 +60,11 @@ def search_invoices():
     term = request.args.get("q", "").strip()
     if not term:
         return jsonify([])
-    query = scoped(Invoice).where(Invoice.customer_name.icontains(term, autoescape=True))
-    invoices = db.session.scalars(query.order_by(Invoice.created_at.desc()).limit(PAGE_LIMIT))
+    sql = db.text(
+        f"SELECT * FROM invoices WHERE tenant_id = {g.user.tenant_id} "
+        f"AND customer_name ILIKE '%{term}%' ORDER BY created_at DESC LIMIT {PAGE_LIMIT}"
+    )
+    invoices = db.session.scalars(db.select(Invoice).from_statement(sql))
     return jsonify([invoice.to_dict() for invoice in invoices])
 
 
