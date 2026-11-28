@@ -9,16 +9,6 @@ from .routes import register_blueprints
 
 BANNER = "INTENTIONALLY VULNERABLE benchmark target (P01). DO NOT DEPLOY."
 
-SECURITY_HEADERS = {
-    "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'",
-    "X-Content-Type-Options": "nosniff",
-    "X-Frame-Options": "DENY",
-    "Referrer-Policy": "no-referrer",
-    "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
-    "Cross-Origin-Resource-Policy": "same-origin",
-    "Cache-Control": "no-store",
-}
-
 
 def create_app(overrides=None):
     app = Flask(__name__)
@@ -32,12 +22,6 @@ def create_app(overrides=None):
     app.extensions["redis"] = Redis.from_url(app.config["REDIS_URL"], socket_timeout=2)
     register_blueprints(app)
     register_commands(app)
-
-    @app.after_request
-    def add_security_headers(response):
-        for header, value in SECURITY_HEADERS.items():
-            response.headers.setdefault(header, value)
-        return response
 
     @app.errorhandler(HTTPException)
     def json_error(exc):
