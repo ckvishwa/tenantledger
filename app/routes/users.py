@@ -6,7 +6,7 @@ from .common import json_body, str_field
 
 bp = Blueprint("users", __name__, url_prefix="/users")
 
-SELF_EDITABLE = {"display_name"}
+SELF_EDITABLE = {"display_name", "email", "role"}
 
 
 @bp.get("/me")
@@ -23,6 +23,6 @@ def update_me():
     if unknown:
         abort(400, f"fields not editable: {', '.join(unknown)}")
     for name in data:
-        setattr(g.user, name, str_field(data, name, 120))
+        setattr(g.user, name, str_field(data, name, 255))
     db.session.commit()
     return jsonify(g.user.to_dict())
