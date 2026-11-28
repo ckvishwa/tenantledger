@@ -1,6 +1,6 @@
 import secrets
 
-from flask import Blueprint, abort, jsonify
+from flask import Blueprint, abort, current_app, jsonify, make_response
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from ..auth.tokens import issue_token
@@ -24,4 +24,14 @@ def login():
     password_ok = check_password_hash(user.password_hash if user else _UNKNOWN_USER_HASH, password)
     if user is None or not password_ok:
         abort(401, "invalid email or password")
-    return jsonify(token=issue_token(user), token_type="Bearer")
+
+    token = issue_token(user)
+    response = make_response(jsonify(token=token, token_type="Bearer"))
+    response.set_cookie(
+        "session",
+        token,
+        httponly=current_app.config["SESSION_COOKIE_HTTPONLY"],
+        secure=current_app.config["SESSION_COOKIE_SECURE"],
+        samesite=current_app.config["SESSION_COOKIE_SAMESITE"],
+    )
+    return response
