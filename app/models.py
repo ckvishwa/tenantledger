@@ -19,6 +19,7 @@ class Tenant(db.Model):
     credit_balance: Mapped[int] = mapped_column(default=0)  # cents
     invoice_seq: Mapped[int] = mapped_column(default=0)
     inbound_secret: Mapped[str] = mapped_column(String(64))
+    allow_self_signed_tls: Mapped[bool] = mapped_column(default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
 

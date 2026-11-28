@@ -9,10 +9,13 @@ from urllib.parse import urlsplit, urlunsplit
 import requests
 
 from ..extensions import db
-from ..models import Webhook
+from ..models import Tenant, Webhook
 from .signing import sign_payload
 
 log = logging.getLogger(__name__)
+
+# One pooled session is reused across all outbound webhook deliveries.
+_SESSION = requests.Session()
 
 
 class UnsafeURL(ValueError):
@@ -43,7 +46,7 @@ def validate_webhook_url(url):
     return safe_ip
 
 
-def deliver_webhook(hook, event, payload):
+def deliver_webhook(hook, event, payload, verify=True):
     # Validate and resolve once, then send to that exact IP. Connecting to a
     # freshly resolved hostname would let the DNS answer change between the check
     # and the request (DNS rebinding), so we pin the connection to safe_ip.
@@ -64,15 +67,17 @@ def deliver_webhook(hook, event, payload):
         "X-TenantLedger-Nonce": nonce,
         "X-TenantLedger-Signature": sign_payload(hook.secret, timestamp, nonce, body),
     }
-    response = requests.post(pinned_url, data=body, headers=headers, timeout=5, allow_redirects=False)
+    response = _SESSION.post(pinned_url, data=body, headers=headers, timeout=5, allow_redirects=False, verify=verify)
     return response.status_code
 
 
 def notify_tenant(tenant_id, event, payload):
     # Delivered inline for now; a queue is the obvious next step if volume grows.
+    tenant = db.session.get(Tenant, tenant_id)
+    verify = not (tenant is not None and tenant.allow_self_signed_tls)
     hooks = db.session.scalars(db.select(Webhook).where(Webhook.tenant_id == tenant_id))
     for hook in hooks:
         try:
-            deliver_webhook(hook, event, payload)
+            deliver_webhook(hook, event, payload, verify=verify)
         except (requests.RequestException, UnsafeURL) as exc:
             log.warning("webhook %s delivery failed: %s", hook.id, exc)
