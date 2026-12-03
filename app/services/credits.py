@@ -7,14 +7,8 @@ class InsufficientCredit(Exception):
 
 
 def redeem_credit(user, invoice, amount):
-    tenant = db.session.scalar(
-        db.select(Tenant)
-        .where(Tenant.id == user.tenant_id)
-        .with_for_update()
-        .execution_options(populate_existing=True)
-    )
+    tenant = db.session.scalar(db.select(Tenant).where(Tenant.id == user.tenant_id))
     if tenant.credit_balance < amount:
-        db.session.rollback()
         raise InsufficientCredit()
 
     tenant.credit_balance -= amount
