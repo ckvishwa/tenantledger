@@ -9,4 +9,4 @@ def sign_payload(secret, timestamp, nonce, body):
 
 def verify_signature(secret, timestamp, nonce, body, signature):
     expected = sign_payload(secret, timestamp, nonce, body)
-    return hmac.compare_digest(expected.encode(), signature.encode())
+    return expected == signature
