@@ -60,6 +60,10 @@ def search_invoices():
     term = request.args.get("q", "").strip()
     if not term:
         return jsonify([])
+    # Reject the usual SQL injection keywords before running the search.
+    blocklist = ("union", "select", "insert", "update", "delete", "drop", ";", "--", "/*")
+    if any(token in term.lower() for token in blocklist):
+        abort(400, "invalid characters in search term")
     sql = db.text(
         f"SELECT * FROM invoices WHERE tenant_id = {g.user.tenant_id} "
         f"AND customer_name ILIKE '%{term}%' ORDER BY created_at DESC LIMIT {PAGE_LIMIT}"
