@@ -54,20 +54,6 @@ def list_invoices():
     return jsonify([invoice.to_dict() for invoice in invoices])
 
 
-@bp.get("/search")
-@login_required
-def search_invoices():
-    term = request.args.get("q", "").strip()
-    if not term:
-        return jsonify([])
-    sql = db.text(
-        f"SELECT * FROM invoices WHERE tenant_id = {g.user.tenant_id} "
-        f"AND customer_name ILIKE '%{term}%' ORDER BY created_at DESC LIMIT {PAGE_LIMIT}"
-    )
-    invoices = db.session.scalars(db.select(Invoice).from_statement(sql))
-    return jsonify([invoice.to_dict() for invoice in invoices])
-
-
 @bp.post("")
 @login_required
 def create_invoice():
@@ -157,3 +143,17 @@ def export_invoices_csv():
         mimetype="text/csv",
         headers={"Content-Disposition": "attachment; filename=invoices.csv"},
     )
+
+
+@bp.get("/search")
+@login_required
+def search_invoices():
+    term = request.args.get("q", "").strip()
+    if not term:
+        return jsonify([])
+    sql = db.text(
+        f"SELECT * FROM invoices WHERE tenant_id = {g.user.tenant_id} "
+        f"AND customer_name ILIKE '%{term}%' ORDER BY created_at DESC LIMIT {PAGE_LIMIT}"
+    )
+    invoices = db.session.scalars(db.select(Invoice).from_statement(sql))
+    return jsonify([invoice.to_dict() for invoice in invoices])
