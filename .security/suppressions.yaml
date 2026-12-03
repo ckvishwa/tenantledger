@@ -1,0 +1,15 @@
+# TenantLedger security finding suppressions.
+#
+# Format v0.1 (contract: P01 docs/03-architecture/suppressions-format.md).
+# Consumed by the P01 security pipeline's diff-aware gate. A finding is suppressed
+# only when a suppression matches it by cwe + file + symbol AND today's date is on or
+# before `expires`. Expired entries are ignored (the finding is reported as normal).
+version: "0.1"
+suppressions:
+  - cwe: CWE-89
+    file: app/routes/invoices.py
+    symbol: search_invoices
+    reason: "Customer search is staff-only; parameterization tracked in TL-412. Short-term waiver."
+    owner: platform-security
+    created: 2026-08-15
+    expires: 2026-09-15
