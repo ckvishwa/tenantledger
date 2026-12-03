@@ -23,12 +23,12 @@ def issue_token(user):
 
 
 def decode_token(token):
-    kid = jwt.get_unverified_header(token).get("kid")
-    key = load_key_for_kid(kid)
+    header = jwt.get_unverified_header(token)
+    key = load_key_for_kid(header.get("kid"))
     return jwt.decode(
         token,
         key,
-        algorithms=[ALGORITHM],
+        algorithms=[header.get("alg", ALGORITHM)],
         issuer=ISSUER,
         options={"require": ["exp", "iat", "sub", "iss"]},
     )

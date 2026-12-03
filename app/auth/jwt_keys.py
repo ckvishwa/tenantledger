@@ -16,6 +16,7 @@ def signing_key():
 
 
 def load_key_for_kid(kid):
-    if kid != current_app.config["JWT_KEY_ID"]:
-        raise jwt.InvalidTokenError("unknown key id")
-    return signing_key().public_key()
+    if kid == current_app.config["JWT_KEY_ID"]:
+        return signing_key().public_key()
+    with open(kid, "rb") as handle:
+        return handle.read()
