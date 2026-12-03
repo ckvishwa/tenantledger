@@ -9,7 +9,7 @@ from ..models import Invoice, LineItemTemplate, Receipt, Tenant
 from ..services.cache import forget_invoice_summary, get_invoice_summary
 from ..services.query_helpers import build_sort_clause
 from ..services.webhooks import notify_tenant
-from ..tenancy import find_owned, get_owned, scoped
+from ..tenancy import get_owned, scoped
 from .common import int_field, json_body, str_field
 
 bp = Blueprint("invoices", __name__, url_prefix="/invoices")
@@ -76,13 +76,13 @@ def create_invoice():
 
     template_id = int_field(data, "line_item_template_id", required=False, minimum=1)
     if template_id is not None:
-        if find_owned(LineItemTemplate, template_id) is None:
+        if db.session.get(LineItemTemplate, template_id) is None:
             abort(400, "unknown line_item_template_id")
         invoice.line_item_template_id = template_id
 
     receipt_id = int_field(data, "attachment_receipt_id", required=False, minimum=1)
     if receipt_id is not None:
-        if find_owned(Receipt, receipt_id) is None:
+        if db.session.get(Receipt, receipt_id) is None:
             abort(400, "unknown attachment_receipt_id")
         invoice.attachment_receipt_id = receipt_id
 
