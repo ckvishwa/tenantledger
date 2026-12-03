@@ -1,5 +1,7 @@
+import os
 import uuid
 from pathlib import Path
+from urllib.parse import unquote
 
 from flask import Blueprint, abort, current_app, g, jsonify, request, send_from_directory
 from werkzeug.utils import secure_filename
@@ -7,7 +9,6 @@ from werkzeug.utils import secure_filename
 from ..auth import login_required
 from ..extensions import db
 from ..models import Receipt
-from ..tenancy import scoped
 
 bp = Blueprint("receipts", __name__, url_prefix="/receipts")
 
@@ -47,13 +48,11 @@ def upload_receipt():
 @bp.get("/<name>")
 @login_required
 def download_receipt(name):
-    receipt = db.session.scalar(scoped(Receipt).where(Receipt.stored_name == name))
-    if receipt is None:
+    if ".." in name:
+        abort(400, "invalid receipt name")
+    relative = unquote(name)
+    full_path = os.path.join(str(_tenant_dir(g.user.tenant_id)), relative)
+    if not os.path.isfile(full_path):
         abort(404)
-    return send_from_directory(
-        _tenant_dir(g.user.tenant_id),
-        receipt.stored_name,
-        mimetype=receipt.content_type,
-        as_attachment=True,
-        download_name=receipt.original_name,
-    )
+    directory, filename = os.path.split(full_path)
+    return send_from_directory(directory, filename, as_attachment=True)
